@@ -1,71 +1,59 @@
-# ESCENARIO 4 - Analizador de Redes Eléctricas Trifásicas
-# Eastron SDM630
-# Script de consulta segura utilizando .get()
 
-power_sdm = {
-    "0x00": {
-        "register_name": "Voltaje L1",
-        "phase": "L1",
-        "data_format": "Float32",
-        "alarm_threshold": 250.0
-    },
+"""Consultar los registros del analizador de redes eléctricas SDM630."""
 
-    "0x06": {
-        "register_name": "Corriente L1",
-        "phase": "L1",
-        "data_format": "Float32",
-        "alarm_threshold": 100.0
-    },
+from escenario4_corregido import POWER_SDM
 
-    "0x46": {
-        "register_name": "Frecuencia de red",
-        "phase": "System",
-        "data_format": "Float32",
-        "alarm_threshold": 52.0
-    }
-}
+MAX_CONSULTAS = 4
 
-max_consultas = 4
-contador = 0
 
-while contador < max_consultas:
+def buscar_registro(consulta):
+    """Buscar un registro por dirección hexadecimal o nombre."""
+    consulta = consulta.strip().lower()
+    registro = POWER_SDM.get(consulta)
 
-    print("\n--- CONSULTA DE REGISTROS SDM630 ---")
-    consulta = input(
-        "Ingrese dirección (0x00, 0x06, 0x46), "
-        "nombre del registro o 'salir': "
-    ).strip()
-
-    if consulta.lower() == "salir":
-        print("Consulta finalizada por el usuario.")
-        break
-
-    # Buscar primero por dirección hexadecimal
-    registro = power_sdm.get(consulta.lower())
-    direccion = consulta.lower() if registro is not None else None
-
-    # Si no se encontró, buscar por nombre del registro
-    if registro is None:
-        for clave, datos in power_sdm.items():
-            nombre = datos.get("register_name", "")
-
-            if nombre.lower() == consulta.lower():
-                registro = datos
-                direccion = clave
-                break
-
-    # Mostrar resultado
     if registro is not None:
-        print("\nRegistro encontrado")
-        print("Dirección:", direccion)
-        print("Nombre:", registro.get("register_name"))
-        print("Fase:", registro.get("phase"))
-        print("Formato:", registro.get("data_format"))
-        print("Umbral de alarma:", registro.get("alarm_threshold"))
+        return consulta, registro
 
-    else:
-        print("\nError controlado: el registro ingresado no existe.")
+    for clave, datos in POWER_SDM.items():
+        nombre = datos.get("register_name", "")
 
-    contador += 1
+        if nombre.lower() == consulta:
+            return clave, datos
 
-print("\nFin del programa.")
+    return None, None
+
+
+def consultar_sdm630():
+    """Ejecutar el sistema interactivo de consulta de registros."""
+    contador = 0
+
+    while contador < MAX_CONSULTAS:
+        print("\n--- CONSULTA DE REGISTROS SDM630 ---")
+        consulta = input(
+            "Ingrese dirección (0x00, 0x06, 0x46), "
+            "nombre del registro o 'salir': "
+        ).strip()
+
+        if consulta.lower() == "salir":
+            print("Consulta finalizada por el usuario.")
+            break
+
+        direccion, registro = buscar_registro(consulta)
+
+        if registro is not None:
+            print("\nRegistro encontrado")
+            print("Dirección:", direccion)
+            print("Nombre:", registro.get("register_name"))
+            print("Fase:", registro.get("phase"))
+            print("Formato:", registro.get("data_format"))
+            print("Umbral de alarma:", registro.get("alarm_threshold"))
+        else:
+            print("\nError controlado: el registro ingresado no existe.")
+
+        contador += 1
+
+    print("\nFin del programa.")
+
+
+if __name__ == "__main__":
+    consultar_sdm630()
